@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IATA Airport Search</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'><stop offset='0%25' stop-color='%234F8EF7'/><stop offset='100%25' stop-color='%23A855F7'/></linearGradient></defs><circle cx='50' cy='50' r='48' fill='url(%23g)'/><text x='50' y='38' text-anchor='middle' font-size='18' font-weight='bold' fill='white' font-family='system-ui'>IATA</text><text x='50' y='68' text-anchor='middle' font-size='30' fill='white'>✈</text></svg>">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:hsl(220 20% 97%);--bg2:hsl(220 20% 100%);--bg3:hsl(220 15% 94%);
+  --fg:hsl(220 20% 10%);--fg2:hsl(220 10% 40%);--fg3:hsl(220 10% 60%);
+  --accent:hsl(220 90% 56%);--accent2:hsl(220 90% 46%);--accent-bg:hsl(220 90% 96%);
+  --border:hsl(220 15% 88%);--shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-lg:0 10px 25px rgba(0,0,0,.08),0 4px 10px rgba(0,0,0,.04);
+  --radius:12px;--radius-sm:8px;
+  --green:hsl(150 60% 40%);--green-bg:hsl(150 60% 94%);
+  --orange:hsl(30 90% 50%);--orange-bg:hsl(30 90% 94%);
+  --red:hsl(0 70% 55%);--red-bg:hsl(0 70% 95%);
+  --purple:hsl(270 60% 55%);--purple-bg:hsl(270 60% 94%);
+  --yellow:hsl(45 90% 48%);--yellow-bg:hsl(45 80% 92%);
+}
+[data-theme="dark"]{
+  --bg:hsl(225 25% 8%);--bg2:hsl(225 25% 11%);--bg3:hsl(225 20% 15%);
+  --fg:hsl(220 20% 93%);--fg2:hsl(220 10% 65%);--fg3:hsl(220 10% 45%);
+  --accent:hsl(220 90% 65%);--accent2:hsl(220 90% 75%);--accent-bg:hsl(220 50% 15%);
+  --border:hsl(225 20% 18%);--shadow:0 1px 3px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2);
+  --shadow-lg:0 10px 25px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.2);
+  --green:hsl(150 60% 55%);--green-bg:hsl(150 40% 12%);
+  --orange:hsl(30 90% 60%);--orange-bg:hsl(30 40% 12%);
+  --red:hsl(0 70% 60%);--red-bg:hsl(0 40% 12%);
+  --purple:hsl(270 60% 65%);--purple-bg:hsl(270 30% 14%);
+  --yellow:hsl(45 90% 58%);--yellow-bg:hsl(45 40% 12%);
+}
+html{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,sans-serif;
+  background:var(--bg);color:var(--fg);line-height:1.5;scroll-behavior:smooth}
+body{min-height:100vh}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Cookie banner */
+.cookie-banner{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);
+  border-top:1px solid var(--border);padding:14px 20px;z-index:200;
+  display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+  box-shadow:0 -4px 20px rgba(0,0,0,.15);font-size:14px;color:var(--fg2);
+  animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.cookie-banner.hidden{display:none}
+.cookie-banner button{padding:6px 16px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--accent);color:#fff;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.cookie-banner button:hover{filter:brightness(1.1)}
+.cookie-banner button.secondary{background:var(--bg3);color:var(--fg2);border-color:var(--border)}
+.cookie-banner button.secondary:hover{background:var(--bg);color:var(--fg)}
+
+/* Consent dialog */
+.consent-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:300;
+  display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.consent-overlay.hidden{display:none}
+.consent-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:28px;max-width:480px;width:100%;box-shadow:var(--shadow-lg)}
+.consent-card h2{font-size:18px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.consent-card p{font-size:14px;color:var(--fg2);margin-bottom:16px;line-height:1.6}
+.consent-card .size-info{background:var(--bg3);border-radius:var(--radius-sm);padding:10px 14px;
+  font-size:13px;color:var(--fg2);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.consent-card .size-info i{color:var(--accent);flex-shrink:0}
+.consent-btns{display:flex;gap:8px;justify-content:flex-end}
+.consent-btns button{padding:8px 20px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  cursor:pointer;font-size:14px;font-weight:600;transition:all .15s}
+.consent-btns .btn-allow{background:var(--accent);color:#fff;border-color:var(--accent)}
+.consent-btns .btn-allow:hover{filter:brightness(1.1)}
+.consent-btns .btn-deny{background:var(--bg3);color:var(--fg2)}
+.consent-btns .btn-deny:hover{background:var(--bg);color:var(--fg)}
+
+/* Loading overlay */
+#loading-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;
+  flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .4s}
+#loading-overlay.hidden{opacity:0;pointer-events:none}
+.spinner{width:48px;height:48px;border:3px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#load-status{color:var(--fg2);font-size:14px;text-align:center;max-width:360px}
+
+/* Denied state */
+.denied-state{text-align:center;padding:80px 20px;color:var(--fg2)}
+.denied-state i{color:var(--orange);margin-bottom:16px}
+.denied-state h2{color:var(--fg);margin-bottom:8px}
+.denied-state p{font-size:14px;max-width:440px;margin:0 auto 20px}
+.denied-state button{padding:10px 24px;border-radius:var(--radius-sm);border:none;
+  background:var(--accent);color:#fff;cursor:pointer;font-size:14px;font-weight:600}
+.denied-state button:hover{filter:brightness(1.1)}
+
+/* Error state */
+.error-state{text-align:center;padding:80px 20px;color:var(--fg2)}
+.error-state i{color:var(--red);margin-bottom:16px}
+.error-state h2{color:var(--fg);margin-bottom:8px}
+.error-state p{font-size:14px;max-width:440px;margin:0 auto 20px}
+.error-state button{padding:10px 24px;border-radius:var(--radius-sm);border:none;
+  background:var(--accent);color:#fff;cursor:pointer;font-size:14px;font-weight:600}
+
+/* Header */
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:16px 0;
+  position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.container{max-width:1400px;margin:0 auto;padding:0 20px}
+.header-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;color:var(--fg);white-space:nowrap}
+.logo i{color:var(--accent)}
+.header-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{display:flex;align-items:center;justify-content:center;width:38px;height:38px;
+  border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);
+  color:var(--fg2);cursor:pointer;transition:all .15s}
+.icon-btn:hover{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}
+
+/* Search */
+.search-section{padding:24px 0 8px}
+.search-box{position:relative;display:flex;align-items:center}
+.search-box .search-icon-wrapper{position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  display:flex;align-items:center;justify-content:center;pointer-events:none;color:var(--fg3);
+  width:22px;height:22px}
+.search-box input{width:100%;padding:14px 48px 14px 46px;border-radius:var(--radius);
+  border:2px solid var(--border);background:var(--bg2);color:var(--fg);font-size:16px;
+  transition:all .15s;outline:none}
+.search-box input:focus{border-color:var(--accent);box-shadow:0 0 0 3px hsla(220,90%,56%,.15)}
+.search-box input::placeholder{color:var(--fg3)}
+.search-clear{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;
+  border:none;color:var(--fg3);cursor:pointer;padding:4px;display:none;line-height:0}
+.search-clear.visible{display:block}
+.search-clear:hover{color:var(--fg)}
+.search-hints{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--fg3);padding-left:4px}
+.search-hints kbd{background:var(--bg3);border:1px solid var(--border);border-radius:4px;
+  padding:1px 6px;font-size:11px;font-family:inherit;cursor:pointer;transition:all .15s}
+.search-hints kbd:hover{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}
+.search-hints .sep{color:var(--border);margin:0 2px}
+
+/* Filters */
+.filters-toggle{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--bg2);color:var(--fg2);cursor:pointer;
+  font-size:14px;margin:12px 0 4px;transition:all .15s}
+.filters-toggle:hover{background:var(--accent-bg);color:var(--accent)}
+.filters-toggle .count{background:var(--accent);color:#fff;border-radius:10px;padding:0 7px;
+  font-size:12px;font-weight:600;display:none}
+.filters-toggle .count.visible{display:inline}
+.filters-panel{display:none;background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:16px;margin:8px 0;gap:12px;flex-wrap:wrap;
+  box-shadow:var(--shadow)}
+.filters-panel.open{display:flex}
+.filter-group{flex:1;min-width:180px}
+.filter-group label{display:block;font-size:12px;font-weight:600;color:var(--fg2);
+  margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.filter-group select{width:100%;padding:8px 10px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);background:var(--bg);color:var(--fg);font-size:14px;
+  cursor:pointer;outline:none}
+.filter-group select:focus{border-color:var(--accent)}
+.filter-actions{display:flex;align-items:flex-end;gap:8px}
+.btn-clear-filters{padding:8px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--bg);color:var(--fg2);cursor:pointer;font-size:13px;white-space:nowrap;transition:all .15s}
+.btn-clear-filters:hover{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+
+/* Stats bar */
+.stats-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 0;
+  font-size:13px;color:var(--fg2);flex-wrap:wrap;gap:8px}
+.stats-bar .count-info b{color:var(--fg);font-weight:600}
+.stats-bar .sort-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stats-bar select{padding:4px 8px;border-radius:6px;border:1px solid var(--border);
+  background:var(--bg2);color:var(--fg);font-size:13px;cursor:pointer}
+
+/* Results grid */
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;
+  padding-bottom:16px}
+.airport-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;transition:all .15s;cursor:default;position:relative;overflow:hidden}
+.airport-card:hover{box-shadow:var(--shadow-lg);border-color:var(--accent);transform:translateY(-1px)}
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.card-codes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.code-badge{padding:3px 8px;border-radius:6px;font-size:13px;font-weight:700;font-family:'SF Mono',Monaco,Consolas,monospace}
+.code-iata{background:var(--accent-bg);color:var(--accent)}
+.code-icao{background:var(--purple-bg);color:var(--purple)}
+.type-badge{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.type-large_airport{background:var(--green-bg);color:var(--green)}
+.type-medium_airport{background:var(--accent-bg);color:var(--accent)}
+.type-small_airport{background:var(--orange-bg);color:var(--orange)}
+.type-heliport{background:var(--purple-bg);color:var(--purple)}
+.type-closed{background:var(--red-bg);color:var(--red)}
+.type-seaplane_base{background:hsl(190 50% 12%);color:hsl(190 70% 60%)}
+.type-balloonport{background:var(--yellow-bg);color:var(--yellow)}
+[data-theme="light"] .type-seaplane_base{background:hsl(190 60% 93%);color:hsl(190 60% 35%)}
+.card-name{font-size:15px;font-weight:600;color:var(--fg);line-height:1.3;margin-bottom:8px}
+.card-meta{display:flex;flex-direction:column;gap:4px}
+.meta-row{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--fg2)}
+.meta-row i{flex-shrink:0;color:var(--fg3)}
+.meta-row .val{color:var(--fg)}
+.card-links{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap}
+.card-links a{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--accent);
+  padding:4px 8px;border-radius:6px;background:var(--accent-bg);transition:all .15s}
+.card-links a:hover{text-decoration:none;filter:brightness(1.1)}
+.scheduled-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;display:inline-block}
+.scheduled-dot.no{background:var(--fg3);opacity:.3}
+
+/* Pagination */
+.pagination{display:flex;align-items:center;justify-content:center;gap:6px;padding:20px 0 40px;flex-wrap:wrap}
+.page-btn{padding:8px 14px;border-radius:var(--radius-sm);border:1px solid var(--border);
+  background:var(--bg2);color:var(--fg2);cursor:pointer;font-size:14px;transition:all .15s;
+  min-width:40px;text-align:center}
+.page-btn:hover{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}
+.page-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.page-btn:disabled{opacity:.3;cursor:default;pointer-events:none}
+.page-info{font-size:13px;color:var(--fg3);padding:0 8px}
+
+/* Empty state */
+.empty-state{text-align:center;padding:60px 20px;color:var(--fg2);grid-column:1/-1}
+.empty-state i{color:var(--fg3);margin-bottom:12px}
+.empty-state h3{color:var(--fg);margin-bottom:4px}
+.empty-state p{font-size:14px;max-width:400px;margin:0 auto}
+
+/* Footer */
+footer{text-align:center;padding:20px;font-size:12px;color:var(--fg3);border-top:1px solid var(--border)}
+footer .powered{margin-top:6px}
+footer .powered a{color:var(--fg2);font-weight:600;text-decoration:none;
+  background:linear-gradient(120deg,var(--accent),var(--purple),var(--accent));
+  background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;animation:shine 3s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+
+/* Scroll to top */
+#scroll-top{position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;
+  background:var(--accent);color:#fff;border:none;cursor:pointer;display:none;
+  align-items:center;justify-content:center;box-shadow:var(--shadow-lg);transition:all .2s;z-index:50}
+#scroll-top.visible{display:flex}
+#scroll-top:hover{transform:scale(1.1)}
+
+/* Highlight */
+mark{background:hsl(50 100% 70%);color:#000;border-radius:2px;padding:0 1px}
+[data-theme="dark"] mark{background:hsl(50 80% 30%);color:var(--fg)}
+
+/* Toast notification */
+.toast{position:fixed;top:20px;right:20px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);padding:12px 18px;font-size:13px;color:var(--fg2);
+  box-shadow:var(--shadow-lg);z-index:400;display:flex;align-items:center;gap:8px;
+  animation:toastIn .3s ease;max-width:360px}
+.toast.out{animation:toastOut .3s ease forwards}
+.toast i{flex-shrink:0;color:var(--accent)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-10px)}}
+
+/* Responsive */
+@media(max-width:640px){
+  .header-row{flex-direction:column;align-items:stretch}
+  .header-actions{justify-content:flex-end}
+  .results{grid-template-columns:1fr}
+  .filter-group{min-width:100%}
+  .logo{font-size:18px}
+  .consent-card{padding:20px}
+}
+@media(max-width:480px){
+  .search-box input{font-size:15px;padding:12px 42px 12px 42px}
+}
+</style>
+</head>
+<body>
+
+<!-- Cookie consent banner -->
+<div class="cookie-banner hidden" id="cookie-banner">
+  <i data-lucide="cookie" style="width:16px;height:16px;flex-shrink:0;color:var(--orange)"></i>
+  <span>This app uses cookies to save your preferences (theme, filters, consent).</span>
+  <button id="cookie-accept">OK</button>
+</div>
+
+<!-- Download consent dialog -->
+<div class="consent-overlay hidden" id="consent-overlay">
+  <div class="consent-card">
+    <h2><i data-lucide="database" style="width:22px;height:22px;color:var(--accent)"></i> Data Download</h2>
+    <p>To search airports, the app needs to download the OurAirports database. This is a one-time download per session.</p>
+    <div class="size-info" id="size-info">
+      <i data-lucide="hard-drive" style="width:16px;height:16px"></i>
+      <span>Estimated size: ~12 MB (CSV with ~80,000 airports)</span>
+    </div>
+    <p style="font-size:12px;color:var(--fg3);margin-bottom:12px">Source: davidmegginson.github.io/ourairports-data/airports.csv</p>
+    <div class="consent-btns">
+      <button class="btn-deny" id="consent-deny">Deny</button>
+      <button class="btn-allow" id="consent-allow">Allow Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loading-overlay" class="hidden">
+  <div class="spinner"></div>
+  <div id="load-status">Loading airport data...</div>
+</div>
+
+<header>
+  <div class="container">
+    <div class="header-row">
+      <div class="logo">
+        <i data-lucide="plane" style="width:28px;height:28px"></i>
+        IATA Airport Search
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-download-src" title="Download source code">
+          <i data-lucide="download" style="width:18px;height:18px"></i>
+        </button>
+        <button class="icon-btn" id="btn-theme" title="Toggle theme">
+          <i data-lucide="moon" style="width:18px;height:18px"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="main-content">
+  <section class="search-section">
+    <div class="search-box">
+      <div class="search-icon-wrapper">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+      </div>
+      <input type="text" id="search-input" placeholder="Search: JFK, London, type:large_airport, country:GB ..." autofocus>
+      <button class="search-clear" id="search-clear">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="search-hints">
+      <span>Try:</span>
+      <kbd data-q="JFK">JFK</kbd>
+      <kbd data-q="London">London</kbd>
+      <kbd data-q="country:GB">country:GB</kbd>
+      <kbd data-q="type:large_airport">type:large</kbd>
+      <kbd data-q="type:heliport country:US">type:heliport country:US</kbd>
+      <span class="sep">|</span>
+      <span>Prefixes: <code>type:</code> <code>country:</code> <code>region:</code> <code>iata:</code> <code>icao:</code> <code>city:</code></span>
+      <span class="sep">|</span>
+      <kbd style="cursor:default">/</kbd> <span>to focus</span>
+    </div>
+  </section>
+
+  <button class="filters-toggle" id="filters-toggle">
+    <i data-lucide="sliders-horizontal" style="width:16px;height:16px"></i>
+    Filters
+    <span class="count" id="filter-count">0</span>
+  </button>
+
+  <div class="filters-panel" id="filters-panel">
+    <div class="filter-group">
+      <label>Type</label>
+      <select id="f-type"><option value="">All types</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Continent</label>
+      <select id="f-continent"><option value="">All continents</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Country</label>
+      <select id="f-country"><option value="">All countries</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Region</label>
+      <select id="f-region"><option value="">All regions</option></select>
+    </div>
+    <div class="filter-group">
+      <label>Scheduled Service</label>
+      <select id="f-scheduled">
+        <option value="">Any</option>
+        <option value="yes">Yes — regular flights</option>
+        <option value="no">No — no regular flights</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Has IATA Code</label>
+      <select id="f-has-iata">
+        <option value="">Any</option>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn-clear-filters" id="btn-clear-filters">
+        <i data-lucide="x-circle" style="width:14px;height:14px;vertical-align:-2px"></i> Clear all
+      </button>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <span class="count-info" id="count-info">—</span>
+    <div class="sort-controls">
+      <label for="sort-select" style="font-size:12px">Sort:</label>
+      <select id="sort-select">
+        <option value="relevance">Relevance</option>
+        <option value="name-asc">Name A→Z</option>
+        <option value="name-desc">Name Z→A</option>
+        <option value="iata-asc">IATA A→Z</option>
+        <option value="country-asc">Country A→Z</option>
+        <option value="type">Type</option>
+      </select>
+      <label for="per-page" style="font-size:12px;margin-left:8px">Show:</label>
+      <select id="per-page">
+        <option value="24">24</option>
+        <option value="48">48</option>
+        <option value="96">96</option>
+        <option value="200">200</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="results" id="results"></div>
+  <div class="pagination" id="pagination"></div>
+</main>
+
+<button id="scroll-top">
+  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m18 15-6-6-6 6"/>
+  </svg>
+</button>
+
+<footer>
+  <div class="container">
+    Data: <a href="https://davidmegginson.github.io/ourairports-data/" target="_blank">OurAirports</a> (open data, updated regularly)
+    <div class="powered">powered by <a href="https://studio.z3r.io" target="_blank">Z3R Studio</a></div>
+  </div>
+</footer>
+
+<script>
+const CSV_URL = 'https://davidmegginson.github.io/ourairports-data/airports.csv';
+const COLS = ['id','ident','type','name','latitude_deg','longitude_deg','elevation_ft',
+  'continent','iso_country','iso_region','municipality','scheduled_service',
+  'icao_code','iata_code','gps_code','local_code','home_link','wikipedia_link','keywords'];
+
+const CONTINENT_NAMES = {AF:'Africa',AN:'Antarctica',AS:'Asia',EU:'Europe',NA:'North America',OC:'Oceania',SA:'South America'};
+const TYPE_ORDER = {large_airport:0,medium_airport:1,small_airport:2,heliport:3,seaplane_base:4,balloonport:5,closed:6};
+const TYPE_LABELS = {large_airport:'Large Airport',medium_airport:'Medium Airport',small_airport:'Small Airport',
+  heliport:'Heliport',seaplane_base:'Seaplane Base',closed:'Closed',balloonport:'Balloonport'};
+
+let allAirports = [];
+let filtered = [];
+let currentPage = 1;
+let perPage = 24;
+let searchTerm = '';
+let dataLoaded = false;
+
+/* ---- Cookies ---- */
+function setCookie(name, value, days) {
+  const d = new Date();
+  d.setTime(d.getTime() + days * 86400000);
+  document.cookie = name + '=' + encodeURIComponent(value) + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax';
+}
+function getCookie(name) {
+  const v = document.cookie.match('(^|;)\\s*' + name + '=([^;]*)');
+  return v ? decodeURIComponent(v[2]) : null;
+}
+
+/* ---- Toast ---- */
+function showToast(msg, icon) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<i data-lucide="${icon || 'info'}" style="width:16px;height:16px"></i><span>${msg}</span>`;
+  document.body.appendChild(t);
+  lucide.createIcons({nodes:[t]});
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+/* ---- CSV Parsing ---- */
+function parseCSV(text) {
+  const lines = text.split('\n');
+  const results = [];
+  for (let i = 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+    const fields = [];
+    let field = '', inQuotes = false;
+    for (let j = 0; j <= line.length; j++) {
+      const ch = line[j];
+      if (inQuotes) {
+        if (ch === '"' && line[j+1] === '"') { field += '"'; j++; }
+        else if (ch === '"') inQuotes = false;
+        else field += (ch || '');
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === ',' || j === line.length) { fields.push(field); field = ''; }
+        else field += ch;
+      }
+    }
+    if (fields.length >= 14) {
+      const obj = {};
+      for (let k = 0; k < COLS.length; k++) obj[COLS[k]] = (fields[k] || '').trim();
+      // Precompute lowercase fields for fast exact/prefix search
+      obj._iata = obj.iata_code.toUpperCase();
+      obj._icao = obj.icao_code.toUpperCase();
+      obj._country = obj.iso_country.toUpperCase();
+      obj._region = obj.iso_region.toUpperCase();
+      obj._type = obj.type.toLowerCase();
+      obj._city = obj.municipality.toLowerCase();
+      obj._name = obj.name.toLowerCase();
+      obj._ident = obj.ident.toLowerCase();
+      // Region suffix for matching e.g. "MOW" from "RU-MOW"
+      const rParts = obj.iso_region.split('-');
+      obj._regionSuffix = rParts.length > 1 ? rParts.slice(1).join('-').toUpperCase() : '';
+      // Full-text fallback (includes region suffix separately for free-text matching)
+      obj._full = [obj.iata_code, obj.icao_code, obj.ident, obj.name, obj.municipality,
+        obj.iso_country, obj.iso_region, obj._regionSuffix, obj.gps_code, obj.local_code, obj.type,
+        obj.keywords, CONTINENT_NAMES[obj.continent] || obj.continent
+      ].join('\t').toLowerCase();
+      results.push(obj);
+    }
+  }
+  return results;
+}
+
+/* ---- Data Loading ---- */
+async function loadData() {
+  const overlay = document.getElementById('loading-overlay');
+  const status = document.getElementById('load-status');
+  overlay.classList.remove('hidden');
+  try {
+    status.textContent = 'Fetching airport database...';
+    const res = await fetch(CSV_URL);
+    if (!res.ok) throw new Error(`Server returned ${res.status} ${res.statusText}`);
+    const text = await res.text();
+    const sizeMB = (new Blob([text]).size / 1048576).toFixed(1);
+    status.textContent = 'Parsing ' + sizeMB + ' MB of data...';
+    await new Promise(r => setTimeout(r, 20));
+    allAirports = parseCSV(text);
+    status.textContent = 'Building indexes (' + allAirports.length.toLocaleString() + ' airports)...';
+    await new Promise(r => setTimeout(r, 20));
+    buildFilterOptions();
+    dataLoaded = true;
+    applyFiltersAndSearch();
+    overlay.classList.add('hidden');
+    showToast('Loaded ' + allAirports.length.toLocaleString() + ' airports', 'check-circle');
+    // Save consent & show cookie banner
+    setCookie('download_consent', 'allowed', 365);
+    setCookie('last_load', new Date().toISOString(), 365);
+    showCookieBanner();
+  } catch (e) {
+    overlay.classList.add('hidden');
+    showErrorState(e.message);
+  }
+}
+
+function showDeniedState() {
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('pagination').innerHTML = '';
+  document.getElementById('count-info').innerHTML = '';
+  const main = document.getElementById('main-content');
+  const existing = main.querySelector('.denied-state');
+  if (existing) existing.remove();
+  const div = document.createElement('div');
+  div.className = 'denied-state';
+  div.innerHTML = `<i data-lucide="shield-x" style="width:56px;height:56px"></i>
+    <h2>Data access denied</h2>
+    <p>The app cannot work without the airport database. The file is loaded from an open source and contains only public data about airports worldwide.</p>
+    <button id="btn-retry-consent">Allow Download</button>`;
+  main.prepend(div);
+  lucide.createIcons({nodes:[div]});
+  div.querySelector('#btn-retry-consent').addEventListener('click', () => {
+    div.remove();
+    showConsentDialog();
+  });
+}
+
+function showErrorState(msg) {
+  const main = document.getElementById('main-content');
+  const existing = main.querySelector('.error-state');
+  if (existing) existing.remove();
+  const div = document.createElement('div');
+  div.className = 'error-state';
+  div.innerHTML = `<i data-lucide="wifi-off" style="width:56px;height:56px"></i>
+    <h2>Failed to load data</h2>
+    <p>Could not fetch the airport database. The source server may be unavailable or you may be offline.</p>
+    <p style="font-size:12px;color:var(--fg3);margin-bottom:16px">Error: ${escapeHtml(msg)}</p>
+    <button id="btn-retry-load">Retry</button>`;
+  main.prepend(div);
+  lucide.createIcons({nodes:[div]});
+  div.querySelector('#btn-retry-load').addEventListener('click', () => {
+    div.remove();
+    loadData();
+  });
+}
+
+/* ---- Consent Flow ---- */
+function showConsentDialog() {
+  const overlay = document.getElementById('consent-overlay');
+  overlay.classList.remove('hidden');
+  lucide.createIcons({nodes:[overlay]});
+}
+
+function showCookieBanner() {
+  const banner = document.getElementById('cookie-banner');
+  if (getCookie('cookie_ack')) return; // already acknowledged
+  banner.classList.remove('hidden');
+  lucide.createIcons({nodes:[banner]});
+}
+
+document.getElementById('consent-allow').addEventListener('click', () => {
+  document.getElementById('consent-overlay').classList.add('hidden');
+  setCookie('download_consent', 'allowed', 365);
+  loadData();
+});
+
+document.getElementById('consent-deny').addEventListener('click', () => {
+  document.getElementById('consent-overlay').classList.add('hidden');
+  setCookie('download_consent', 'denied', 365);
+  showDeniedState();
+  showCookieBanner();
+});
+
+document.getElementById('cookie-accept').addEventListener('click', () => {
+  setCookie('cookie_ack', '1', 365);
+  document.getElementById('cookie-banner').classList.add('hidden');
+});
+
+/* ---- Filters ---- */
+function buildFilterOptions() {
+  const types = new Set(), continents = new Set(), countries = new Set(), regions = new Set();
+  for (const a of allAirports) {
+    if (a.type) types.add(a.type);
+    if (a.continent) continents.add(a.continent);
+    if (a.iso_country) countries.add(a.iso_country);
+    if (a.iso_region) regions.add(a.iso_region);
+  }
+  fillSelect('f-type', [...types].sort(), v => TYPE_LABELS[v] || v);
+  fillSelect('f-continent', [...continents].sort(), v => CONTINENT_NAMES[v] || v);
+  fillSelect('f-country', [...countries].sort());
+  fillSelect('f-region', [...regions].sort());
+}
+
+function fillSelect(id, values, labelFn) {
+  const sel = document.getElementById(id);
+  const first = sel.options[0];
+  sel.innerHTML = '';
+  sel.appendChild(first);
+  for (const v of values) {
+    const opt = document.createElement('option');
+    opt.value = v;
+    opt.textContent = labelFn ? labelFn(v) : v;
+    sel.appendChild(opt);
+  }
+}
+
+const FILTER_IDS = ['f-type','f-continent','f-country','f-region','f-scheduled','f-has-iata'];
+
+function getActiveFilters() {
+  return {
+    type: document.getElementById('f-type').value,
+    continent: document.getElementById('f-continent').value,
+    country: document.getElementById('f-country').value,
+    region: document.getElementById('f-region').value,
+    scheduled: document.getElementById('f-scheduled').value,
+    hasIata: document.getElementById('f-has-iata').value,
+  };
+}
+
+function countActiveFilters() {
+  const f = getActiveFilters();
+  return Object.values(f).filter(v => v).length;
+}
+
+/* ---- Search Parsing ---- */
+function parseQuery(raw) {
+  // Extract typed prefixes: type:xxx country:xx region:xx-xx iata:xxx icao:xxxx city:xxx
+  const prefixes = {};
+  const freeTerms = [];
+  const tokens = raw.trim().split(/\s+/);
+  for (const tok of tokens) {
+    const m = tok.match(/^(type|country|region|iata|icao|city):(.+)$/i);
+    if (m) {
+      prefixes[m[1].toLowerCase()] = m[2].toLowerCase();
+    } else {
+      freeTerms.push(tok.toLowerCase());
+    }
+  }
+  return { prefixes, freeTerms, raw: raw.trim().toLowerCase() };
+}
+
+/* ---- Search & Filter ---- */
+function applyFiltersAndSearch() {
+  if (!dataLoaded) return;
+  const f = getActiveFilters();
+  const q = parseQuery(searchTerm);
+  const hasSearch = q.freeTerms.length > 0 || Object.keys(q.prefixes).length > 0;
+
+  filtered = [];
+  for (const a of allAirports) {
+    // Panel filters
+    if (f.type && a.type !== f.type) continue;
+    if (f.continent && a.continent !== f.continent) continue;
+    if (f.country && a.iso_country !== f.country) continue;
+    if (f.region && a.iso_region !== f.region) continue;
+    if (f.scheduled && a.scheduled_service !== f.scheduled) continue;
+    if (f.hasIata === 'yes' && !a.iata_code) continue;
+    if (f.hasIata === 'no' && a.iata_code) continue;
+
+    if (!hasSearch) {
+      a._score = 0;
+      filtered.push(a);
+      continue;
+    }
+
+    // Typed prefix matching (exact/startsWith)
+    let prefixOk = true;
+    let score = 0;
+    for (const [key, val] of Object.entries(q.prefixes)) {
+      if (key === 'type') {
+        if (!a._type.startsWith(val)) { prefixOk = false; break; }
+        score += 200;
+      } else if (key === 'country') {
+        if (!a._country.startsWith(val.toUpperCase())) { prefixOk = false; break; }
+        score += 200;
+      } else if (key === 'region') {
+        if (!a._region.startsWith(val.toUpperCase())) { prefixOk = false; break; }
+        score += 200;
+      } else if (key === 'iata') {
+        if (!a._iata.startsWith(val.toUpperCase())) { prefixOk = false; break; }
+        score += (a._iata === val.toUpperCase()) ? 1000 : 500;
+      } else if (key === 'icao') {
+        if (!a._icao.startsWith(val.toUpperCase())) { prefixOk = false; break; }
+        score += (a._icao === val.toUpperCase()) ? 1000 : 500;
+      } else if (key === 'city') {
+        if (a._city.indexOf(val) === -1) { prefixOk = false; break; }
+        score += (a._city === val) ? 800 : 400;
+      }
+    }
+    if (!prefixOk) continue;
+
+    // Free-text terms — all must match
+    if (q.freeTerms.length > 0) {
+      let allMatch = true;
+      for (const t of q.freeTerms) {
+        if (a._full.indexOf(t) === -1) { allMatch = false; break; }
+      }
+      if (!allMatch) continue;
+
+      // Scoring for free terms
+      const term = q.freeTerms.join(' ');
+      const termUp = term.toUpperCase();
+
+      // Exact code matches (highest priority)
+      if (a._iata === termUp) score += 10000;
+      else if (a._iata && a._iata.startsWith(termUp)) score += 5000;
+
+      if (a._icao === termUp) score += 8000;
+      else if (a._icao && a._icao.startsWith(termUp)) score += 3000;
+
+      // Exact country code
+      if (a._country === termUp) score += 6000;
+
+      // Region suffix match (e.g. "MOW" matches RU-MOW)
+      if (a._regionSuffix === termUp) score += 7000;
+      else if (a._regionSuffix && a._regionSuffix.startsWith(termUp)) score += 3500;
+      // Full region match
+      if (a._region === termUp) score += 6500;
+
+      // City exact / starts with / contains
+      if (a._city === term) score += 7500;
+      else if (a._city.startsWith(term)) score += 4000;
+      else if (a._city.indexOf(term) !== -1) score += 2000;
+
+      // Name match
+      if (a._name === term) score += 3000;
+      else if (a._name.startsWith(term)) score += 1500;
+
+      // Ident match
+      if (a._ident === term) score += 5000;
+    }
+
+    // Boost by importance
+    score += (6 - (TYPE_ORDER[a.type] ?? 6)) * 50;
+    if (a.iata_code) score += 200;
+    if (a.scheduled_service === 'yes') score += 100;
+
+    a._score = score;
+    filtered.push(a);
+  }
+
+  sortResults();
+  currentPage = 1;
+  render();
+}
+
+function sortResults() {
+  const sort = document.getElementById('sort-select').value;
+  const hasSearch = searchTerm.trim().length > 0;
+  if (sort === 'relevance' && hasSearch) {
+    filtered.sort((a, b) => b._score - a._score);
+  } else if (sort === 'name-asc' || (sort === 'relevance' && !hasSearch)) {
+    filtered.sort((a, b) => a.name.localeCompare(b.name));
+  } else if (sort === 'name-desc') {
+    filtered.sort((a, b) => b.name.localeCompare(a.name));
+  } else if (sort === 'iata-asc') {
+    filtered.sort((a, b) => (a.iata_code || 'ZZZ').localeCompare(b.iata_code || 'ZZZ'));
+  } else if (sort === 'country-asc') {
+    filtered.sort((a, b) => a.iso_country.localeCompare(b.iso_country));
+  } else if (sort === 'type') {
+    filtered.sort((a, b) => (TYPE_ORDER[a.type] ?? 99) - (TYPE_ORDER[b.type] ?? 99));
+  }
+}
+
+/* ---- Rendering ---- */
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function highlightText(text, terms) {
+  if (!terms.length || !text) return escapeHtml(text || '');
+  let result = escapeHtml(text);
+  for (const t of terms) {
+    if (!t) continue;
+    const regex = new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+    result = result.replace(regex, '<mark>$1</mark>');
+  }
+  return result;
+}
+
+function getHighlightTerms() {
+  const q = parseQuery(searchTerm);
+  const terms = [...q.freeTerms];
+  for (const v of Object.values(q.prefixes)) terms.push(v);
+  return terms;
+}
+
+function renderCard(a, terms) {
+  const typeClass = 'type-' + (a.type || 'unknown');
+  const typeLabel = TYPE_LABELS[a.type] || a.type || '?';
+  const lat = parseFloat(a.latitude_deg), lon = parseFloat(a.longitude_deg);
+  const hasCoords = !isNaN(lat) && !isNaN(lon);
+
+  let links = '';
+  if (hasCoords) {
+    links += `<a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" rel="noopener">
+      <i data-lucide="map-pin" style="width:12px;height:12px"></i> Map</a>`;
+  }
+  if (a.wikipedia_link) {
+    links += `<a href="${escapeHtml(a.wikipedia_link)}" target="_blank" rel="noopener">
+      <i data-lucide="book-open" style="width:12px;height:12px"></i> Wiki</a>`;
+  }
+  if (a.home_link) {
+    links += `<a href="${escapeHtml(a.home_link)}" target="_blank" rel="noopener">
+      <i data-lucide="external-link" style="width:12px;height:12px"></i> Site</a>`;
+  }
+
+  return `<div class="airport-card">
+    <div class="card-header">
+      <div class="card-codes">
+        ${a.iata_code ? `<span class="code-badge code-iata">${highlightText(a.iata_code, terms)}</span>` : ''}
+        ${a.icao_code ? `<span class="code-badge code-icao">${highlightText(a.icao_code, terms)}</span>` : ''}
+      </div>
+      <span class="type-badge ${typeClass}">${typeLabel}</span>
+    </div>
+    <div class="card-name">${highlightText(a.name, terms)}</div>
+    <div class="card-meta">
+      ${a.municipality ? `<div class="meta-row"><i data-lucide="building-2" style="width:14px;height:14px"></i>
+        <span class="val">${highlightText(a.municipality, terms)}</span></div>` : ''}
+      <div class="meta-row"><i data-lucide="globe" style="width:14px;height:14px"></i>
+        <span class="val">${highlightText(a.iso_country, terms)} · ${highlightText(a.iso_region, terms)}
+        ${a.continent ? ' · ' + (CONTINENT_NAMES[a.continent] || a.continent) : ''}</span></div>
+      ${a.elevation_ft ? `<div class="meta-row"><i data-lucide="mountain" style="width:14px;height:14px"></i>
+        <span class="val">${Number(a.elevation_ft).toLocaleString()} ft</span></div>` : ''}
+      <div class="meta-row"><i data-lucide="clock" style="width:14px;height:14px"></i>
+        Scheduled service: <span class="scheduled-dot ${a.scheduled_service === 'yes' ? '' : 'no'}"></span>
+        ${a.scheduled_service === 'yes' ? '<span class="val">Yes</span> — regular flights' : '<span style="opacity:.7">No</span> — no regular flights'}</div>
+      ${a.local_code || a.gps_code ? `<div class="meta-row"><i data-lucide="hash" style="width:14px;height:14px"></i>
+        ${a.local_code ? 'Local: <span class="val">' + highlightText(a.local_code, terms) + '</span>' : ''}
+        ${a.gps_code && a.gps_code !== a.local_code ? ' GPS: <span class="val">' + highlightText(a.gps_code, terms) + '</span>' : ''}</div>` : ''}
+      ${hasCoords ? `<div class="meta-row"><i data-lucide="navigation" style="width:14px;height:14px"></i>
+        <span style="font-size:12px;opacity:.8">${lat.toFixed(4)}, ${lon.toFixed(4)}</span></div>` : ''}
+    </div>
+    ${links ? `<div class="card-links">${links}</div>` : ''}
+  </div>`;
+}
+
+function render() {
+  const terms = getHighlightTerms();
+  const resultsEl = document.getElementById('results');
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * perPage;
+  const page = filtered.slice(start, start + perPage);
+
+  // Stats
+  const countEl = document.getElementById('count-info');
+  if (total > 0) {
+    countEl.innerHTML = `Showing <b>${(start + 1).toLocaleString()}–${Math.min(start + perPage, total).toLocaleString()}</b> of <b>${total.toLocaleString()}</b> airports`;
+  } else {
+    countEl.innerHTML = 'No airports found';
+  }
+
+  // Filter count badge
+  const fc = countActiveFilters();
+  const fcEl = document.getElementById('filter-count');
+  fcEl.textContent = fc;
+  fcEl.classList.toggle('visible', fc > 0);
+
+  if (total === 0) {
+    resultsEl.innerHTML = `<div class="empty-state">
+      <i data-lucide="search-x" style="width:48px;height:48px"></i>
+      <h3>No results</h3>
+      <p>Try different search terms, clear filters, or use prefixes like <code>type:large_airport</code>, <code>country:US</code></p>
+    </div>`;
+    document.getElementById('pagination').innerHTML = '';
+    lucide.createIcons({nodes:[resultsEl]});
+    return;
+  }
+
+  resultsEl.innerHTML = page.map(a => renderCard(a, terms)).join('');
+  renderPagination(totalPages);
+  lucide.createIcons();
+}
+
+function renderPagination(totalPages) {
+  const el = document.getElementById('pagination');
+  if (totalPages <= 1) { el.innerHTML = ''; return; }
+
+  let html = `<button class="page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? 'disabled' : ''}>«</button>`;
+
+  const pages = [];
+  pages.push(1);
+  if (currentPage > 3) pages.push('...');
+  for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) pages.push(i);
+  if (currentPage < totalPages - 2) pages.push('...');
+  if (totalPages > 1) pages.push(totalPages);
+
+  for (const p of pages) {
+    if (p === '...') { html += `<span class="page-info">…</span>`; }
+    else { html += `<button class="page-btn ${p === currentPage ? 'active' : ''}" data-page="${p}">${p}</button>`; }
+  }
+
+  html += `<button class="page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? 'disabled' : ''}>»</button>`;
+  el.innerHTML = html;
+}
+
+/* ---- Events ---- */
+let searchTimeout;
+document.getElementById('search-input').addEventListener('input', e => {
+  searchTerm = e.target.value;
+  document.getElementById('search-clear').classList.toggle('visible', !!searchTerm);
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => applyFiltersAndSearch(), 120);
+});
+
+document.getElementById('search-clear').addEventListener('click', () => {
+  document.getElementById('search-input').value = '';
+  searchTerm = '';
+  document.getElementById('search-clear').classList.remove('visible');
+  applyFiltersAndSearch();
+  document.getElementById('search-input').focus();
+});
+
+// Clickable hint tags
+document.querySelectorAll('.search-hints kbd[data-q]').forEach(el => {
+  el.addEventListener('click', () => {
+    const input = document.getElementById('search-input');
+    input.value = el.dataset.q;
+    searchTerm = el.dataset.q;
+    document.getElementById('search-clear').classList.add('visible');
+    applyFiltersAndSearch();
+    input.focus();
+  });
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT' && document.activeElement.tagName !== 'TEXTAREA') {
+    e.preventDefault();
+    document.getElementById('search-input').focus();
+  }
+  if (e.key === 'Escape') document.getElementById('search-input').blur();
+});
+
+document.getElementById('filters-toggle').addEventListener('click', () => {
+  document.getElementById('filters-panel').classList.toggle('open');
+});
+
+for (const id of FILTER_IDS) {
+  document.getElementById(id).addEventListener('change', () => applyFiltersAndSearch());
+}
+
+document.getElementById('btn-clear-filters').addEventListener('click', () => {
+  for (const id of FILTER_IDS) document.getElementById(id).value = '';
+  applyFiltersAndSearch();
+});
+
+document.getElementById('sort-select').addEventListener('change', () => {
+  sortResults();
+  currentPage = 1;
+  render();
+});
+
+document.getElementById('per-page').addEventListener('change', e => {
+  perPage = parseInt(e.target.value);
+  currentPage = 1;
+  render();
+});
+
+document.getElementById('pagination').addEventListener('click', e => {
+  const btn = e.target.closest('[data-page]');
+  if (!btn || btn.disabled) return;
+  currentPage = parseInt(btn.dataset.page);
+  render();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+});
+
+// Theme toggle
+document.getElementById('btn-theme').addEventListener('click', () => {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  setCookie('theme', next, 365);
+});
+const savedTheme = getCookie('theme');
+if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+
+// Scroll to top
+const scrollBtn = document.getElementById('scroll-top');
+window.addEventListener('scroll', () => {
+  scrollBtn.classList.toggle('visible', window.scrollY > 400);
+});
+scrollBtn.addEventListener('click', () => window.scrollTo({top: 0, behavior: 'smooth'}));
+
+// Download source
+document.getElementById('btn-download-src').addEventListener('click', () => {
+  const html = document.documentElement.outerHTML;
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], {type: 'text/html'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'iata-search.html';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ---- Init ---- */
+lucide.createIcons();
+
+// Check consent status
+const consent = getCookie('download_consent');
+if (consent === 'allowed') {
+  // Already consented — load directly
+  loadData();
+} else if (consent === 'denied') {
+  showDeniedState();
+  showCookieBanner();
+} else {
+  // First visit — ask
+  showConsentDialog();
+}
+</script>
+</body>
+</html>
